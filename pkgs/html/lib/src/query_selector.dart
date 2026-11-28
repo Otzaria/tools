@@ -167,13 +167,13 @@ class SelectorEvaluator extends Visitor {
       // http://dev.w3.org/csswg/selectors-4/#the-empty-pseudo
       case 'empty':
         return !_element!.nodes
-            .any((n) => n is Element || n is Text && n.text.isNotEmpty);
+            .any((n) => n is Element || n is Text && n.data.isNotEmpty);
 
       // http://dev.w3.org/csswg/selectors-4/#the-blank-pseudo
       case 'blank':
         return !_element!.nodes.any((n) =>
             n is Element ||
-            n is Text && n.text.runes.any((r) => !isWhitespaceCC(r)));
+            n is Text && n.data.runes.any((r) => !isWhitespaceCC(r)));
 
       // http://dev.w3.org/csswg/selectors-4/#the-first-child-pseudo
       case 'first-child':
@@ -247,7 +247,13 @@ class SelectorEvaluator extends Visitor {
 
           final numericLiteral = literal.value as num;
           final parent = _element!.parentNode;
-          if (parent == null) return false;
+          // Reject impossible indices before scanning a potentially wide parent.
+          if (parent == null ||
+              !numericLiteral.isFinite ||
+              numericLiteral <= 0 ||
+              numericLiteral != numericLiteral.toInt()) {
+            return false;
+          }
           var index = 0;
           // previousElementSibling searches the child list on every access.
           for (final sibling in parent.nodes) {
